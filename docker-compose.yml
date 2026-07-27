@@ -1,0 +1,37 @@
+services:
+  app:
+    build: Bazar
+    mem_limit: 512m
+    ports:
+      - "8080:8080"
+    # Trae API_KEY, FRONTEND_URL y demás desde el .env del proyecto, que no se versiona.
+    env_file:
+      - Bazar/.env
+    # Lo de acá pisa lo que venga del env_file.
+    environment:
+      # allowPublicKeyRetrieval=true es lo que faltaba: MySQL 8 autentica con
+      # caching_sha2_password y, al ir sin TLS (useSSL=false), el driver necesita
+      # pedirle al server su clave pública RSA para cifrar la password. Por defecto
+      # Connector/J se niega a hacerlo (un server falso podría entregar su propia
+      # clave) y tira "Public Key Retrieval is not allowed". En local, contra un
+      # MySQL de la red interna de Compose, habilitarlo no tiene riesgo real.
+      DB_URL: jdbc:mysql://db:3306/prueba_jpa?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: Bocajuniors12.
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.0.33
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: Bocajuniors12.
+      MYSQL_DATABASE: prueba_jpa
+    restart: always
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 10s
+      retries: 10
